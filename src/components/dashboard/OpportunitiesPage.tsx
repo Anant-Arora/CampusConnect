@@ -25,6 +25,7 @@ interface Opportunity {
   description: string;
   skills: string[];
   isSaved?: boolean;
+  explanation?: string;
 }
 
 const typeColors: Record<string, string> = {
@@ -78,6 +79,7 @@ function OpportunityCard({ opportunity, onApply }: { opportunity: Opportunity; o
           {saved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
         </Button>
       </div>
+      {opportunity.explanation && <p className="text-xs text-primary mb-3">{opportunity.explanation}</p>}
       <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{opportunity.description}</p>
       <div className="flex flex-wrap gap-2 mb-4">
         {opportunity.skills.map((skill) => (
@@ -105,7 +107,8 @@ export function OpportunitiesPage() {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [applyingTo, setApplyingTo] = useState<Opportunity | null>(null);
   const [showPostForm, setShowPostForm] = useState(false);
-  const list = useOpportunities({ type: selectedType, search: searchQuery, page: 1, limit: 50 });
+  const [recommended,setRecommended] = useState(false);
+  const list = useOpportunities({ recommended, type: selectedType, search: searchQuery, page: 1, limit: 50 });
   const create = useCreateOpportunity();
 
   if (applyingTo) {
@@ -143,6 +146,7 @@ export function OpportunitiesPage() {
     description: o.description,
     skills: Array.isArray(o.skills) ? o.skills : [],
     isSaved: !!o.isSaved,
+    explanation: o.explanation,
   }));
 
   const types = ['Internship', 'Full-time', 'Research', 'Hackathon'];
@@ -160,6 +164,12 @@ export function OpportunitiesPage() {
         </Button>
       </div>
 
+      <div className="flex gap-2 mb-4">
+        <Button variant={recommended?"outline":"default"} onClick={()=>setRecommended(false)}>Latest</Button>
+        <Button variant={recommended?"default":"outline"} onClick={()=>setRecommended(true)}>For you</Button>
+      </div>
+      {recommended && <p className="text-sm mb-4">Based on skills and saved opportunities. Saved listings are hidden.</p>}
+      {list.isError && <p role="alert">Could not load opportunities. Check your session and retry.</p>}
       <div className="card-elevated p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="relative flex-1">
@@ -184,7 +194,7 @@ export function OpportunitiesPage() {
         ))}
       </div>
 
-      {filteredOpportunities.length === 0 && (
+      {!list.isError && !list.isLoading && filteredOpportunities.length === 0 && (
         <div className="text-center py-12">
           <Briefcase className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
           <h3 className="font-medium text-foreground mb-2">No opportunities found</h3>

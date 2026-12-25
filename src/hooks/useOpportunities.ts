@@ -3,12 +3,12 @@ import { api } from "@/lib/api";
 
 type ApiEnvelope<T> = { success: boolean; data: T; message?: string; error?: string };
 
-export function useOpportunities(filters: { type?: string | null; search?: string | null; page?: number; limit?: number }) {
-  const { type, search, page = 1, limit = 10 } = filters;
+export function useOpportunities(filters: { recommended?: boolean; type?: string | null; search?: string | null; page?: number; limit?: number }) {
+  const { recommended, type, search, page = 1, limit = 10 } = filters;
   return useQuery({
-    queryKey: ["opportunities", { type: type || "", search: search || "", page, limit }],
+    queryKey: ["opportunities", { recommended, type: type || "", search: search || "", page, limit }],
     queryFn: async () => {
-      const res = await api.get<ApiEnvelope<{ opportunities: any[]; page: number; limit: number }>>("/opportunities", {
+      const res = await api.get<ApiEnvelope<{ opportunities: any[]; page: number; limit: number }>>(recommended ? "/opportunities/recommended" : "/opportunities", {
         params: { type: type || undefined, search: search || undefined, page, limit },
       });
       return res.data.data;
@@ -64,4 +64,3 @@ export function useUnsaveOpportunity() {
     },
   });
 }
-

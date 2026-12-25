@@ -116,3 +116,26 @@ export async function unsaveOpportunity(req: Request, res: Response) {
   return res.json({ success: true, data: { saved: false } });
 }
 
+import { rank } from "../lib/graph";
+
+export async function recommend(req: Request, res: Response) {
+  if (!req.user) throw new HttpError(401,"Sign in required");
+  const viewer = req.user.id;
+  const profile = await prisma.user.findUnique({ where:{id:viewer}, select:{skills:true} });
+  if (!profile) throw new HttpError(401,"Unknown profile");
+  const items = await prisma.opportunity.findMany({
+    where:{postedBy:{not:viewer}, OR:[{deadline:null},{deadline:{gte:new Date()}}]},
+    orderBy:[{createdAt:"desc"},{id:"asc"}], take:200,
+    include:{ savedBy:{select:{userId:true}} }
+  });
+  const type = String(req.query.type??"");
+  const query = String(req.query.search??"").trim().toLowerCase();
+  const opportunities = rank(items,profile.skills,viewer).map(r=>{
+    const {savedBy,...item} = items[r.index];
+    const explanation = r.matches.length ? "Skills in common · "+r.matches.join(", ") :
+      r.score>0 ? "Related through the opportunity graph" : "Recent opportunity";
+    return {...item,explanation,isSaved:false};
+  }).filter(o=>(!type||o.type===type) && [o.title,o.company,...o.skills].some(s=>s.toLowerCase().includes(query))).slice(0,50);
+  res.set("Cache-Control","private, no-store");
+  return res.json({success:true,data:{opportunities,page:1,limit:50}});
+}

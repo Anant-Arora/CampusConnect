@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createOpportunity,
+  recommend,
   deleteOpportunity,
   getOpportunity,
   listOpportunities,
@@ -17,6 +18,7 @@ const asyncHandler =
     Promise.resolve(fn(req, res, next)).catch(next);
 
 router.get("/opportunities", optionalAuthMiddleware, asyncHandler(listOpportunities));
+router.get("/opportunities/recommended", authMiddleware, asyncHandler(recommend));
 router.get("/opportunities/:id", asyncHandler(getOpportunity));
 
 router.post("/opportunities", authMiddleware, asyncHandler(createOpportunity));
@@ -25,4 +27,3 @@ router.post("/opportunities/:id/save", authMiddleware, asyncHandler(saveOpportun
 router.delete("/opportunities/:id/save", authMiddleware, asyncHandler(unsaveOpportunity));
 
 export default router;
-

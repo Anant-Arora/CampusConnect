@@ -1,4 +1,48 @@
-# 🎓 CampusConnect
+<div align="center">
+
+# CampusConnect · Opportunity discovery
+
+Explore a personalized feed built from profile skills and saved opportunities.
+
+![TypeScript](https://img.shields.io/badge/TypeScript-123553?style=flat-square) ![Personalized PageRank](https://img.shields.io/badge/Personalized%20PageRank-087969?style=flat-square) ![Prisma](https://img.shields.io/badge/Prisma-594696?style=flat-square)
+
+</div>
+
+[Graph engine](backend/src/lib/graph.ts) · [API](backend/src/controllers/opportunityController.ts) · [Opportunities UI](src/components/dashboard/OpportunitiesPage.tsx)
+
+## Find a match
+
+Sign in and open **Opportunities → For you**. The original Latest feed remains available. Matched cards show overlapping skills or a graph-based explanation. Saving a listing removes it from the personalized feed after refresh.
+
+```mermaid
+flowchart LR
+ A[Profile skills] --> D[Personalized restart weights]
+ B[Saved listings] --> D
+ C[Shared saves] --> E[Opportunity graph]
+ D --> F[30 propagation steps]
+ E --> F
+ F --> G[Filter and explain]
+```
+
+### Ranking design
+
+1. The authenticated `GET /opportunities/recommended` handler considers the newest 200 unexpired or undated opportunities, excluding self-posts.
+2. Normalize up to 32 unique skills per item. Each skill-to-listing edge has weight one. Other users contribute at most 25 saved listings each. Add a co-save edge only when at least three distinct other users saved both items. Its weight is log(1 + count).
+3. Seed matching profile skills with weight one and saved items with weight two. Propagate 75% of mass at each step and restart with 25%. Redistribute dangling mass to the same seeds.
+4. Exclude saved items, apply search and type filters and return at most 50 listings. Recency breaks ties and handles empty profiles. The API omits other users' bookmark IDs.
+
+### Verify the ranker
+
+From the backend directory, after installing its dependencies, run:
+
+```bash
+npx tsc --target es2020 --module commonjs --outDir graph-build src/lib/graph.ts
+node graph.test.cjs
+```
+
+The fixtures cover skill normalization, two-hop propagation, cold starts, saved-item exclusion and co-save thresholds. This is a graph ranking algorithm with no trained parameters. Real engagement lift and ranking quality require a separate time-split evaluation. The graph is rebuilt per request, so high traffic would require caching or precomputation.
+
+## Application and contributors
 
 This project was created for the **Happiness Center of Amity University**.
 
